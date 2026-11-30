@@ -67,7 +67,8 @@ void panic(const char* func, const char* file, int line, const char* assertion, 
 #if defined(_MSC_VER) && !defined(__clang__)
 #include <intrin.h>
 #define FAST_FAIL_INVALID_ARG  5
-// See https://developercommunity.visualstudio.com/content/problem/1128631/code-flow-doesnt-see-noreturn-with-extern-c.html
+// See the Visual Studio feedback item on code flow not seeing noreturn with extern C:
+// https://developercommunity.visualstudio.com/content/problem/1128631/code-flow-doesnt-see-noreturn-with-extern-c.html
 // for why this is wrapped. Hopefully removable after msvc++ 19.27 is no longer supported.
 [[noreturn]] static void utils_fast_fail() { __fastfail(FAST_FAIL_INVALID_ARG); }
 #define CrUNREACHABLE utils_fast_fail()

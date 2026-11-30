@@ -206,16 +206,16 @@ public:
    * Runs @p range over `[0, count)` in parallel and waits for all of it.
    *
    * The call a renderer actually makes: "tessellate these 4096 paths". The range is cut into
-   * `min(workerCount(), count / grainSize)` **contiguous** pieces; the last piece runs on the calling thread and the rest
-   * are submitted, then waited on in submission order.
+   * `min(workerCount(), count / grainSize)` **contiguous** pieces; the last piece runs on the calling thread and the
+   * rest are submitted, then waited on in submission order.
    *
    * ## The piece boundaries are static, so the caller's order decides the balance
    *
    * Nothing here can move work from a busy piece to an idle one: a piece is a fixed index range, computed before any of
-   * it runs. That is a deliberate trade -- the split costs nothing and there is no shared cursor to contend for -- but it
-   * puts the load balance in the *caller's* hands, and a caller whose items differ in cost has to arrange them, which is
-   * what `balanceByCost` below is for. Measured on the graphics side, where a stage went from 30.5 ms to 12 ms by
-   * changing only the order of the items it submitted (路径边缘抗锯齿设计与现状.md 4.1.22).
+   * it runs. That is a deliberate trade -- the split costs nothing and there is no shared cursor to contend for -- but
+   * it puts the load balance in the *caller's* hands, and a caller whose items differ in cost has to arrange them,
+   * which is what `balanceByCost` below is for. Measured on the graphics side, where a stage went from 30.5 ms to 12 ms
+   * by changing only the order of the items it submitted.
    *
    * The calling thread takes part: it runs one piece, so a pool of one worker still completes the call rather than
    * deadlocking on work it was the only thread able to run.
@@ -227,25 +227,26 @@ public:
   void parallelFor(uint32_t count, uint32_t grainSize, const std::function<void(uint32_t, uint32_t)>& range);
 
   /**
-   * Permutes @p items so that a following `parallelFor(items.size(), 1, range)` splits them into pieces of even **cost**.
+   * Permutes @p items so that a following `parallelFor(items.size(), 1, range)` splits them into pieces of even
+   * **cost**.
    *
-   * @param items permuted in place. The permutation is a permutation: every item is still there exactly once, so a caller
-   *              whose work is order-independent -- which every caller of `parallelFor` must be, since it promises no
-   *              ordering -- gets the same result in the same time, only spread out.
-   * @param cost  invoked per item and returning what one item costs; called `O(n log n)` times by the sort, so it should
-   *              be cheap (reading a field rather than measuring anything).
+   * @param items permuted in place. The permutation is a permutation: every item is still there exactly once, so a
+   *              caller whose work is order-independent -- which every caller of `parallelFor` must be, since it
+   *              promises no ordering -- gets the same result in the same time, only spread out.
+   * @param cost  invoked per item and returning what one item costs; called `O(n log n)` times by the sort, so it
+   *              should be cheap (reading a field rather than measuring anything).
    * @return the number of pieces `parallelFor` will use for @p items, which is what a caller needs to reason about the
    *         balance; 1 when the array is too small or the pool has one thread, in which case nothing is permuted.
    *
    * ## Why this is the pool's business rather than each caller's
    *
-   * `parallelFor` cuts a *contiguous* index range, so balancing means choosing an order: sorting by cost alone does not do
-   * it -- the heaviest items then all land in the first piece -- and what does is dealing the sorted items out
-   * round-robin, so piece `c` takes `cost[c]`, `cost[c + pieces]`, `cost[c + 2 * pieces]`, and every piece gets one item
-   * from each rank of the sorted order. Getting that right is not obvious, it is the same reasoning at every call site,
-   * and getting it *wrong* looks exactly like a pool that does not work: the graphics coverage route spent four rounds
-   * measuring allocations, write patterns and rasteriser internals before the load balance itself was measured at 10.9x
-   * the even share (4.1.22).
+   * `parallelFor` cuts a *contiguous* index range, so balancing means choosing an order: sorting by cost alone does not
+   * do it -- the heaviest items then all land in the first piece -- and what does is dealing the sorted items out
+   * round-robin, so piece `c` takes `cost[c]`, `cost[c + pieces]`, `cost[c + 2 * pieces]`, and every piece gets one
+   * item from each rank of the sorted order. Getting that right is not obvious, it is the same reasoning at every call
+   * site, and getting it *wrong* looks exactly like a pool that does not work: the graphics coverage route spent four
+   * rounds measuring allocations, write patterns and rasteriser internals before the load balance itself was measured
+   * at 10.9x the even share.
    */
   template<typename Item, typename Cost>
   uint32_t balanceByCost(std::vector<Item>& items, Cost&& cost) const {
@@ -258,8 +259,8 @@ public:
     });
 
     // Built piece by piece rather than by writing into a computed index: `parallelFor` gives each piece
-    // `ceil(count / pieces)` items and a shorter last one, so a single index formula for the whole array would write past
-    // the end whenever the count is not a multiple of the piece count.
+    // `ceil(count / pieces)` items and a shorter last one, so a single index formula for the whole array would write
+    // past the end whenever the count is not a multiple of the piece count.
     std::vector<Item> dealt;
     dealt.reserve(items.size());
     for (uint32_t piece = 0; piece < pieces; ++piece) {

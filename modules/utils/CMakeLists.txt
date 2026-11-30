@@ -11,11 +11,11 @@ set(PRIVATE_HDR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
 # ==================================================================================================
 file(GLOB_RECURSE PUBLIC_HDRS ${PUBLIC_HDR_DIR}/${TARGET}/*.h)
 
-# The public headers. An explicit list, unlike every other module's `${PUBLIC_HDRS}` glob, and for a reason that is not
-# obvious: `install(FILES)` hands each path to `file(INSTALL TYPE FILE)`, which keeps only the *file name*. The glob
-# matches `utils/android/Systrace.h` and `utils/darwin/Systrace.h` as well, and installing those two would land them both
-# at `include/utils/Systrace.h` -- overwriting the real one, in an order that depends on the glob's sort. Nothing reports
-# it; the staged tree simply contains the wrong file.
+# The public headers. An explicit list, unlike every other module's `${PUBLIC_HDRS}` glob, and for a reason that is
+# not obvious: `install(FILES)` hands each path to `file(INSTALL TYPE FILE)`, which keeps only the *file name*. The
+# glob matches `utils/android/Systrace.h` and `utils/darwin/Systrace.h` as well, and installing those two would land
+# them both at `include/utils/Systrace.h` -- overwriting the real one, in an order that depends on the glob's sort.
+# Nothing reports it; the staged tree simply contains the wrong file.
 #
 # So the platform subdirectories have to stay out, and the list is how. It was two entries short:
 #

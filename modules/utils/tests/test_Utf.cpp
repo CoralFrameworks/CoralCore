@@ -19,10 +19,10 @@
  *
  * ## Why these tests are the first
  *
- * `src/Utf.cpp` was absent from `libs/utils/CMakeLists.txt` for as long as it has existed, so none of it had ever been
- * compiled, let alone run -- while `include/utils/Utf.h` was in `PUBLIC_HDRS` and therefore installed. Every function it
- * declares was an unresolved external for a caller, and `libs/core`'s `File.cpp` is one: its Windows path conversion
- * calls `Utf::nextUtf8` and `Utf::toUtf16`.
+ * `src/Utf.cpp` was absent from `libs/utils/CMakeLists.txt` for as long as it has existed, so none of it had ever
+ * been compiled, let alone run -- while `include/utils/Utf.h` was in `PUBLIC_HDRS` and therefore installed. Every
+ * function it declares was an unresolved external for a caller, and `libs/core`'s `File.cpp` is one: its Windows path
+ * conversion calls `Utf::nextUtf8` and `Utf::toUtf16`.
  *
  * So this is the first execution of any of it, and nothing here is a formality.
  *
@@ -61,9 +61,9 @@ namespace {
 // **Eleven** bytes and five code points -- one, two, three and four bytes for the four non-ASCII characters, plus the
 // single-byte 'a' and 'z'.
 //
-// This constant said ten at first, which cost four failing tests: the walk stopped a byte early, the count came out four,
-// and two comparisons were missing a trailing 'z'. Every one of those looked like a bug in `Utf` and was an arithmetic
-// mistake here. A literal's length is worth measuring rather than counting in one's head.
+// This constant said ten at first, which cost four failing tests: the walk stopped a byte early, the count came out
+// four, and two comparisons were missing a trailing 'z'. Every one of those looked like a bug in `Utf` and was an
+// arithmetic mistake here. A literal's length is worth measuring rather than counting in one's head.
 //
 // The adjacent-string breaks are also load-bearing, for a different reason. A `\x` escape consumes as many hexadecimal
 // digits as follow it, so `"\x80z"` would be a single value with three digits rather than a byte and a letter. Closing
@@ -106,8 +106,8 @@ TEST(UtfTest, EncodesTheBoundariesOfEachUtf8Length) {
 }
 
 TEST(UtfTest, CountsCodePointsRatherThanUnits) {
-  // The distinction this file is about: a UTF-8 buffer holds more bytes than code points whenever anything is non-ASCII,
-  // and a UTF-16 buffer holds more units than code points whenever anything is outside the basic plane.
+  // The distinction this file is about: a UTF-8 buffer holds more bytes than code points whenever anything is
+  // non-ASCII, and a UTF-16 buffer holds more units than code points whenever anything is outside the basic plane.
   EXPECT_EQ(Utf::getCount("hello", 5), 5);
   EXPECT_EQ(kSampleBytes, 11u) << "the sample is eleven bytes";
   EXPECT_EQ(Utf::getCount(kSample, kSampleBytes), kSampleCodePoints);
@@ -140,10 +140,10 @@ TEST(UtfTest, WalksUtf8OneCodePointAtATime) {
 }
 
 TEST(UtfTest, RefusesMalformedUtf8AndParksTheCursorAtTheEnd) {
-  // Each of these is something a decoder that trusts its input would read past the end of the buffer for. The return is
-  // negative -- and the cursor is moved to `end` rather than left where it was, which is the convention that makes a
-  // caller's `while (cursor < end)` loop terminate. A caller who retried at the same position would spin forever, so the
-  // position is worth writing down.
+  // Each of these is something a decoder that trusts its input would read past the end of the buffer for. The return
+  // is negative -- and the cursor is moved to `end` rather than left where it was, which is the convention that makes
+  // a caller's `while (cursor < end)` loop terminate. A caller who retried at the same position would spin forever, so
+  // the position is worth writing down.
   // A surrogate encoded as UTF-8 is *not* in this list. It was, and the loop is what found that the decoder accepts it;
   // see the separate case below, which pins that as a defect rather than a passing expectation.
   const std::vector<std::string> malformed {
@@ -167,8 +167,8 @@ TEST(UtfTest, RefusesMalformedUtf8AndParksTheCursorAtTheEnd) {
   //
   // `ED A0 80` is structurally well-formed -- a valid three-byte lead, two proper continuation bytes -- and decodes to
   // U+D800, which is not a code point. Every conforming UTF-8 decoder rejects what the Unicode standard calls a
-  // surrogate code point, and a decoder that accepts one can be used to smuggle invalid text past a validator: the bytes
-  // are not valid UTF-8, but this function says they are, and a second decoder downstream is what has to catch it.
+  // surrogate code point, and a decoder that accepts one can be used to smuggle invalid text past a validator: the
+  // bytes are not valid UTF-8, but this function says they are, and a second decoder downstream has to catch it.
   //
   // Found by probing after the loop above reported "accepted 3-byte sequence: 0xED 0xA0 0x80 -> 0xD800".
   {
@@ -258,8 +258,8 @@ TEST(UtfTest, ConvertsAWholeBufferBetweenUtf8AndUtf16) {
   const std::vector<uint16_t> expected { 0x61, 0xE9, 0x20AC, 0xD83D, 0xDE00, 0x7A };
   EXPECT_EQ(std::vector<uint16_t>(utf16.begin(), utf16.begin() + written), expected);
 
-  // Asking for the length without a destination is the documented use of a null `dst`, and it has to agree with what the
-  // real call wrote -- otherwise a caller sizing a buffer from the first call under-allocates on the second.
+  // Asking for the length without a destination is the documented use of a null `dst`, and it has to agree with what
+  // the real call wrote -- otherwise a caller sizing a buffer from the first call under-allocates on the second.
   EXPECT_EQ(Utf::utf8ToUtf16(nullptr, 0u, kSample, kSampleBytes), written);
 
   // And back, with the *unit* count that was just written. See the next test for why that is the right reading.
@@ -296,13 +296,13 @@ TEST(UtfTest, Utf16ToUtf8TreatsItsSizeAsUnitsNotBytes) {
 }
 
 TEST(UtfTest, Utf16ToUtf8DoesNotReportAnOverflowingDestination) {
-  // The second defect. The header says of both conversions: "If there is an error, -1 is returned and the dst[] buffer
-  // is undefined." In fact neither refuses a destination too small for the result -- this one writes what fits, abandons
-  // a code point mid-sequence, and returns the length it *would* have written.
+  // The second defect. The header says of both conversions: "If there is an error, -1 is returned and the dst[]
+  // buffer is undefined." In fact neither refuses a destination too small for the result -- this one writes what fits,
+  // abandons a code point mid-sequence, and returns the length it *would* have written.
   //
-  // So a caller who sizes a buffer from the return value receives a successfully-encoded prefix and is told nothing. The
-  // probe: capacity one, four bytes reported, one byte stored, the remainder of the buffer untouched -- a truncated
-  // UTF-8 sequence presented as a success.
+  // So a caller who sizes a buffer from the return value receives a successfully-encoded prefix and is told nothing.
+  // The probe: capacity one, four bytes reported, one byte stored, the remainder of the buffer untouched -- a
+  // truncated UTF-8 sequence presented as a success.
   const uint16_t pair[2] = { 0xD83D, 0xDE00 };       // one four-byte code point
 
   char oneByte[1] = { 'X' };
@@ -316,8 +316,8 @@ TEST(UtfTest, Utf16ToUtf8DoesNotReportAnOverflowingDestination) {
 
 TEST(UtfTest, NextUtf32AcceptsASurrogateAndAValuePastTheLastCodePoint) {
   // The third defect, and the only one reachable without a caller opting in: UTF-32 is nominally one code point per
-  // unit, so `nextUtf32`'s job is to hand units back with the validity check the other two decoders perform. It performs
-  // none -- a lone surrogate, and a value beyond U+10FFFF, both come back as themselves.
+  // unit, so `nextUtf32`'s job is to hand units back with the validity check the other two decoders perform. It
+  // performs none -- a lone surrogate, and a value beyond U+10FFFF, both come back as themselves.
   //
   // U+D800 is explicitly not a Unicode scalar value. Anything downstream that stores the result as a code point, or
   // re-encodes it, produces invalid UTF-8 as a consequence.
@@ -331,9 +331,9 @@ TEST(UtfTest, NextUtf32AcceptsASurrogateAndAValuePastTheLastCodePoint) {
   EXPECT_EQ(Utf::nextUtf32(&cursor, end), 0x1F600);
   EXPECT_EQ(cursor, end);
 
-  // For contrast, the *encoders* refuse a value past the last code point but not a surrogate. So the module holds four
-  // different answers to "is this a code point", which is the real finding: not that one of them is wrong, but that they
-  // disagree, so a round trip through the module is not the identity for every input.
+  // For contrast, the *encoders* refuse a value past the last code point but not a surrogate. So the module holds
+  // four different answers to "is this a code point", which is the real finding: not that one of them is wrong, but
+  // that they disagree, so a round trip through the module is not the identity for every input.
   EXPECT_EQ(Utf::toUtf8(0x110000, nullptr), 0u) << "the encoder refuses what the UTF-32 decoder accepted";
   EXPECT_GT(Utf::toUtf8(0xD800, nullptr), 0u) << "and the encoder accepts a surrogate the standard does not";
 }
