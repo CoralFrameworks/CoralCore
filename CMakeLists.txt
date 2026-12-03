@@ -79,7 +79,7 @@ if (CORAL_BUILD_LIBRARY_SHARED AND MSVC)
   message(STATUS "CoralCore: shared build; using the dynamic CRT (USE_STATIC_CRT forced OFF)")
 endif ()
 
-coral_apply_global_build_settings()
+coral_core_global_build_settings()
 
 # One public include root for the whole framework: core, event, observer, utils and jni all live
 # under include/.

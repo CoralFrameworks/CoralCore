@@ -91,13 +91,13 @@ The demos and tests default to off in that tree:
 ```cmake
 # Keep the application and the framework on the same C++ standard and runtime library settings.
 include(third_party/CoralCore/cmake/CoralBuild.cmake)
-coral_apply_global_build_settings()
+coral_core_global_build_settings()
 
 add_subdirectory(third_party/CoralCore)
 target_link_libraries(my_app PRIVATE core event observer utils)
 ```
 
-`coral_apply_global_build_settings()` is what keeps the application's targets and CoralCore's static
+`coral_core_global_build_settings()` is what keeps the application's targets and CoralCore's static
 libraries on the same runtime library; without it a Debug build mixes `/MDd` and `/MTd` and fails to
 link with `LNK2038`. `CORAL_BUILD_TESTS` and `CORAL_CORE_BUILD_DEMOS` can be set before
 `add_subdirectory()` to build the tests and the examples in that tree as well.
