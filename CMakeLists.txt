@@ -61,15 +61,15 @@ include(cmake/CoralBuild.cmake)
 # ==================================================================================================
 # Library type
 #
-# `CORAL_BUILD_SHARED=ON` builds the four libraries as shared objects named `coral-<name>`
+# `CORAL_BUILD_LIBRARY_SHARED=ON` builds the four libraries as shared objects named `coral-<name>`
 # (`libcoral-core.so`, `coral-core.dll`, `libcoral-core.dylib`), so several programs can share one
 # copy instead of each linking its own static one. It is a top-level decision: a project that embeds
 # CoralCore sets the option and gets one set of shared libraries for all of its targets.
 # ==================================================================================================
-option(CORAL_BUILD_SHARED
+option(CORAL_BUILD_LIBRARY_SHARED
     "Build the CoralCore libraries as shared libraries (libcoral-<name>.so / coral-<name>.dll)" OFF)
 
-if (CORAL_BUILD_SHARED AND MSVC)
+if (CORAL_BUILD_LIBRARY_SHARED AND MSVC)
   # A shared library needs *one* heap. With the static CRT every module -- the executable and each
   # DLL -- gets its own, so a `std::string` built in a library and destroyed in the program frees
   # memory on the wrong heap and the debug heap stops with
@@ -115,7 +115,7 @@ endif ()
 # checks its result. They are built for a standalone checkout only; an application tree does not need
 # example executables, but can ask for them with -DCORAL_CORE_BUILD_DEMOS=ON.
 set(CORAL_CORE_LIBRARY_TYPE STATIC)
-if (CORAL_BUILD_SHARED)
+if (CORAL_BUILD_LIBRARY_SHARED)
   set(CORAL_CORE_LIBRARY_TYPE SHARED)
   # Everything that ends up inside a shared object has to be position independent, including the
   # static Minilog that `core` and `event` link into it.
@@ -131,7 +131,7 @@ endif ()
 # surrounding project carries a version) so the installed file says which framework it belongs to; a
 # static build keeps the plain target name.
 function(coral_core_install target)
-  if (CORAL_BUILD_SHARED)
+  if (CORAL_BUILD_LIBRARY_SHARED)
     set_target_properties(${target} PROPERTIES OUTPUT_NAME "${target}")
     if (DEFINED CORAL_VERSION AND NOT CORAL_VERSION STREQUAL "")
       string(REGEX MATCH "^[0-9]+" major "${CORAL_VERSION}")
@@ -216,7 +216,7 @@ set(CORAL_CORE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 #
 # `utils`, `core`, `event` and (where the platform has JNI) `jni` are compiled into a single archive,
 # `libcoral-core.a` / `coral-core.lib` -- or `libcoral-core.so` / `coral-core.dll` when
-# `CORAL_BUILD_SHARED` is on. They are always used together: every consumer links `core` and `event`,
+# `CORAL_BUILD_LIBRARY_SHARED` is on. They are always used together: every consumer links `core` and `event`,
 # `event` needs `core`, and both need `utils`, so four libraries only forced four copies of the same
 # build settings to agree. One library is also one dependency for the projects that embed the framework.
 # --------------------------------------------------------------------------------------------------
@@ -261,7 +261,7 @@ set(CORAL_CORE_PRIVATE_HDRS
     ${CORAL_CORE_SRC}/utils/private/utils/ostream.h
     ${CORAL_CORE_SRC}/utils/private/utils/sstream.h
 )
-set(coral_core_SRCS
+set(CORAL_CORE_SRCS
     # utils
     ${CORAL_CORE_SRC}/utils/api_level.cpp
     ${CORAL_CORE_SRC}/utils/ashmem.cpp
@@ -298,28 +298,28 @@ set(coral_core_SRCS
 )
 
 if (ANDROID OR LINUX)
-  list(APPEND coral_core_SRCS
+  list(APPEND CORAL_CORE_SRCS
       ${CORAL_CORE_SRC}/core/platform/linux/PosixStopwatch.h
       ${CORAL_CORE_SRC}/core/platform/linux/PosixStopwatch.cpp
   )
 endif ()
 
 if (APPLE)
-  list(APPEND coral_core_SRCS
+  list(APPEND CORAL_CORE_SRCS
       ${CORAL_CORE_SRC}/core/platform/darwin/DarwinStopwatch.cpp
       ${CORAL_CORE_SRC}/core/platform/darwin/DarwinStopwatch.h
   )
 endif ()
 
 if (WIN32)
-  list(APPEND coral_core_SRCS
+  list(APPEND CORAL_CORE_SRCS
       ${CORAL_CORE_SRC}/core/platform/win32/WindowsStopwatch.cpp
       ${CORAL_CORE_SRC}/core/platform/win32/WindowsStopwatch.h
   )
 endif ()
 
 if (ANDROID)
-  list(APPEND coral_core_SRCS
+  list(APPEND CORAL_CORE_SRCS
       ${CORAL_CORE_SRC}/utils/android/Systrace.cpp
       ${CORAL_CORE_SRC}/utils/linux/Path.cpp
   )
@@ -327,18 +327,18 @@ endif ()
 
 if (APPLE)
   # The Apple directory APIs and tracing: NSTemporaryDirectory and the Foundation search paths.
-  list(APPEND coral_core_SRCS
+  list(APPEND CORAL_CORE_SRCS
       ${CORAL_CORE_SRC}/utils/darwin/Path.mm
       ${CORAL_CORE_SRC}/utils/darwin/Systrace.cpp
   )
 endif ()
 
 if (LINUX)
-  list(APPEND coral_core_SRCS ${CORAL_CORE_SRC}/utils/linux/Path.cpp)
+  list(APPEND CORAL_CORE_SRCS ${CORAL_CORE_SRC}/utils/linux/Path.cpp)
 endif ()
 
 if (WIN32)
-  list(APPEND coral_core_SRCS ${CORAL_CORE_SRC}/utils/win32/Path.cpp)
+  list(APPEND CORAL_CORE_SRCS ${CORAL_CORE_SRC}/utils/win32/Path.cpp)
 endif ()
 
 # JNI is host/Android-only: Android gets jni.h from the NDK, a host build needs a JDK.
@@ -361,7 +361,7 @@ if (CORAL_CORE_BUILD_JNI)
       ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/JniScopedRef.h
       ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/JvmEnv.h
   )
-  list(APPEND coral_core_SRCS
+  list(APPEND CORAL_CORE_SRCS
       ${CORAL_CORE_SRC}/jni/JniHelper.cpp
       ${CORAL_CORE_SRC}/jni/JniScopedByteArray.cpp
       ${CORAL_CORE_SRC}/jni/JvmEnv.cpp
@@ -385,7 +385,7 @@ if (CORAL_CORE_BUILD_JNI)
         ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/android/SurfaceTexture.h
         ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/android/Uri.h
     )
-    list(APPEND coral_core_SRCS
+    list(APPEND CORAL_CORE_SRCS
         ${CORAL_CORE_SRC}/jni/android/AssetFileDescriptor.cpp
         ${CORAL_CORE_SRC}/jni/android/AssetManager.cpp
         ${CORAL_CORE_SRC}/jni/android/ByteBuffer.cpp
@@ -423,7 +423,7 @@ set_target_properties(observer PROPERTIES FOLDER Libs)
 # coral-core
 # --------------------------------------------------------------------------------------------------
 add_library(coral-core ${CORAL_CORE_LIBRARY_TYPE} ${CORAL_CORE_PUBLIC_HDRS} ${CORAL_CORE_PRIVATE_HDRS}
-    ${coral_core_SRCS})
+    ${CORAL_CORE_SRCS})
 target_include_directories(coral-core
     PUBLIC $<BUILD_INTERFACE:${CORAL_CORE_INCLUDE_DIR}> $<INSTALL_INTERFACE:include>
     PRIVATE ${CORAL_CORE_SRC}/utils ${CORAL_CORE_SRC}/core ${CORAL_CORE_SRC}/event
