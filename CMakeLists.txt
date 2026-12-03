@@ -141,7 +141,7 @@ function(coral_core_install target)
     endif ()
   endif ()
   install(TARGETS ${target} ${ARGN}
-      RUNTIME DESTINATION bin
+      RUNTIME DESTINATION lib
       LIBRARY DESTINATION lib
       ARCHIVE DESTINATION lib)
 endfunction()
