@@ -220,7 +220,7 @@ set(CORAL_CORE_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # `event` needs `core`, and both need `utils`, so four libraries only forced four copies of the same
 # build settings to agree. One library is also one dependency for the projects that embed the framework.
 # --------------------------------------------------------------------------------------------------
-set(coral_core_PUBLIC_HDRS
+set(CORAL_CORE_PUBLIC_HDRS
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/algorithm.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/api_level.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/ashmem.h
@@ -256,7 +256,7 @@ set(coral_core_PUBLIC_HDRS
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/event/QueuedTask.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/event/Timer.h
 )
-set(coral_core_PRIVATE_HDRS
+set(CORAL_CORE_PRIVATE_HDRS
     ${CORAL_CORE_SRC}/utils/private/utils/Logger.h
     ${CORAL_CORE_SRC}/utils/private/utils/ostream.h
     ${CORAL_CORE_SRC}/utils/private/utils/sstream.h
@@ -355,7 +355,7 @@ elseif (IS_HOST_PLATFORM AND NOT IOS)
 endif ()
 
 if (CORAL_CORE_BUILD_JNI)
-  list(APPEND coral_core_PUBLIC_HDRS
+  list(APPEND CORAL_CORE_PUBLIC_HDRS
       ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/JniHelper.h
       ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/JniScopedByteArray.h
       ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/JniScopedRef.h
@@ -367,7 +367,7 @@ if (CORAL_CORE_BUILD_JNI)
       ${CORAL_CORE_SRC}/jni/JvmEnv.cpp
   )
   if (ANDROID)
-    list(APPEND coral_core_PUBLIC_HDRS
+    list(APPEND CORAL_CORE_PUBLIC_HDRS
         ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/android/AssetFileDescriptor.h
         ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/android/AssetManager.h
         ${CORAL_CORE_INCLUDE_DIR}/coral/core/jni/android/AudioFormat.h
@@ -422,7 +422,7 @@ set_target_properties(observer PROPERTIES FOLDER Libs)
 # --------------------------------------------------------------------------------------------------
 # coral-core
 # --------------------------------------------------------------------------------------------------
-add_library(coral-core ${CORAL_CORE_LIBRARY_TYPE} ${coral_core_PUBLIC_HDRS} ${coral_core_PRIVATE_HDRS}
+add_library(coral-core ${CORAL_CORE_LIBRARY_TYPE} ${CORAL_CORE_PUBLIC_HDRS} ${CORAL_CORE_PRIVATE_HDRS}
     ${coral_core_SRCS})
 target_include_directories(coral-core
     PUBLIC $<BUILD_INTERFACE:${CORAL_CORE_INCLUDE_DIR}> $<INSTALL_INTERFACE:include>
