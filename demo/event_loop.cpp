@@ -26,11 +26,11 @@
 //    coralcore_demo_event_loop
 // =============================================================
 
-#include <core/event/EventHandler.h>
-#include <core/event/EventLooper.h>
-#include <core/event/EventThread.h>
-#include <core/event/Message.h>
-#include <core/event/Timer.h>
+#include <coral/core/event/EventHandler.h>
+#include <coral/core/event/EventLooper.h>
+#include <coral/core/event/EventThread.h>
+#include <coral/core/event/Message.h>
+#include <coral/core/event/Timer.h>
 
 #include <atomic>
 #include <chrono>

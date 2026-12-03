@@ -25,7 +25,7 @@
 //    coralcore_demo_job_system
 // =============================================================
 
-#include <utils/JobSystem.h>
+#include <coral/utils/JobSystem.h>
 
 #include <atomic>
 #include <cstdint>

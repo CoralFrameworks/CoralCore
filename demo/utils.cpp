@@ -24,9 +24,9 @@
 //    coralcore_demo_utils
 // =============================================================
 
-#include <utils/Base64.h>
-#include <utils/Path.h>
-#include <utils/Utf.h>
+#include <coral/utils/Base64.h>
+#include <coral/utils/Path.h>
+#include <coral/utils/Utf.h>
 
 #include <cstdint>
 #include <cstdio>

@@ -26,10 +26,10 @@
 //    coralcore_demo_observer
 // =============================================================
 
-#include <core/observer/Event.h>
-#include <core/observer/Executor.h>
-#include <core/observer/Observation.h>
-#include <core/observer/Property.h>
+#include <coral/core/observer/Event.h>
+#include <coral/core/observer/Executor.h>
+#include <coral/core/observer/Observation.h>
+#include <coral/core/observer/Property.h>
 
 #include <cstdio>
 #include <memory>

@@ -28,9 +28,9 @@
 //  used as a build/run smoke test.
 // =============================================================
 
-#include <core/task/CountDownLatch.h>
-#include <core/time/Stopwatch.h>
-#include <core/time/SystemClock.h>
+#include <coral/core/task/CountDownLatch.h>
+#include <coral/core/time/Stopwatch.h>
+#include <coral/core/time/SystemClock.h>
 
 #include <chrono>
 #include <cstdio>
