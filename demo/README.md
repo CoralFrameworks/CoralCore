@@ -4,9 +4,9 @@ Five small programs that show the intended use of each module. They are also the
 verification: every one of them checks what it observed and returns a non-zero exit code when a check
 fails, so building and running them proves that a checkout compiles, links and executes.
 
-They are built when `CORALCORE_BUILD_DEMOS` is on, which is the default when CoralCore is the
+They are built when `CORAL_CORE_BUILD_DEMOS` is on, which is the default when CoralCore is the
 top-level CMake project. When CoralCore is added to an application tree the demos stay off; enable
-them there with `-DCORALCORE_BUILD_DEMOS=ON`.
+them there with `-DCORAL_CORE_BUILD_DEMOS=ON`.
 
 ## Build and run
 
@@ -51,7 +51,7 @@ cmake -S . -B build-ios-sim -G "Unix Makefiles" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=16.3 \
   -DCMAKE_OSX_SYSROOT=iphonesimulator \
-  -DCORAL_BUILD_TESTS=OFF -DCORALCORE_BUILD_DEMOS=ON
+  -DCORAL_BUILD_TESTS=OFF -DCORAL_CORE_BUILD_DEMOS=ON
 cmake --build build-ios-sim
 xcrun simctl boot "iPhone 18 Pro"
 xcrun simctl spawn booted build-ios-sim/demo/coralcore_demo_hello.app/coralcore_demo_hello
@@ -81,5 +81,5 @@ check passed and `1` otherwise, so a script can run the binaries without parsing
   through `Path::getCurrentDirectory()` only.
 * The waits in `coralcore_demo_event_loop` are bounded (three seconds), so a regression fails the
   demo instead of hanging it.
-* The demos are examples, not tests: the exhaustive suites live under `modules/*/tests` and use
+* The demos are examples, not tests: the exhaustive suites live under each module's `tests/` and use
   GoogleTest.

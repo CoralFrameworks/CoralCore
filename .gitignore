@@ -72,3 +72,8 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Dependencies materialized by scripts/bootstrap.sh (libs/ and third_party/) and the optional
+# rootless Linux sysroot from scripts/linux-deps.sh. The URLs are tracked in .gitmodules.
+libs/
+third_party/

@@ -3,7 +3,7 @@
 #
 # Every example is a standalone executable that exercises one module and checks what it observed, so
 # running it is also the verification that the standalone checkout compiles, links and executes. They
-# are built when CORALCORE_BUILD_DEMOS is on, which is the default when CoralCore is the top-level
+# are built when CORAL_CORE_BUILD_DEMOS is on, which is the default when CoralCore is the top-level
 # CMake project and off when it is added to an application tree.
 #
 # Each demo links only the module it demonstrates: the set of include paths and libraries a consumer
@@ -25,8 +25,8 @@ function(coralcore_add_demo demo_name)
   endif ()
 endfunction()
 
-coralcore_add_demo(hello core)
-coralcore_add_demo(utils utils)
-coralcore_add_demo(observer observer)
-coralcore_add_demo(event_loop event)
-coralcore_add_demo(job_system utils)
+coralcore_add_demo(hello coral-core)
+coralcore_add_demo(utils coral-core)
+coralcore_add_demo(observer coral-core)
+coralcore_add_demo(event_loop coral-core)
+coralcore_add_demo(job_system coral-core)

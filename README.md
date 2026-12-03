@@ -1,7 +1,7 @@
 # CoralCore
 
 The core foundation of the Coral frameworks: synchronization, threading, an event loop and the
-observation layer. Minilog and libgtest are carried as nested submodules (`modules/minilog` and
+observation layer. Minilog and libgtest are carried as nested submodules (`libs/minilog` and
 `third_party/libgtest`).
 
 | Target | Contents |
@@ -75,14 +75,14 @@ xcrun simctl boot "iPhone 18 Pro"
 xcrun simctl spawn booted build-ios-sim/demo/coralcore_demo_hello.app/coralcore_demo_hello
 ```
 
-JNI is not built on iOS: the top-level `CMakeLists.txt` adds `modules/jni` for Android and for a
+JNI is not built on iOS: the top-level `CMakeLists.txt` adds `jni` for Android and for a
 non-iOS host with a JDK, never for an iOS target. Apple signpost tracing is available but disabled by
 default because of its overhead; define `CORAL_APPLE_SYSTRACE=1` to enable it.
 
 ## Using it as a submodule
 
 Add the checkout and link the targets you need. In an application tree the application supplies the
-`minilog` and `gtest` targets; otherwise CoralCore falls back to its nested `modules/minilog` and
+`minilog` and `gtest` targets; otherwise CoralCore falls back to its nested `libs/minilog` and
 `third_party/libgtest` submodules. The parent's recursive update fetches Minilog; `libgtest` carries
 `update = none`, so a tree that actually wants it overrides that strategy with
 `git -c submodule.third_party/libgtest.update=checkout submodule update --init third_party/libgtest`.
@@ -99,7 +99,7 @@ target_link_libraries(my_app PRIVATE core event observer utils)
 
 `coral_apply_global_build_settings()` is what keeps the application's targets and CoralCore's static
 libraries on the same runtime library; without it a Debug build mixes `/MDd` and `/MTd` and fails to
-link with `LNK2038`. `CORAL_BUILD_TESTS` and `CORALCORE_BUILD_DEMOS` can be set before
+link with `LNK2038`. `CORAL_BUILD_TESTS` and `CORAL_CORE_BUILD_DEMOS` can be set before
 `add_subdirectory()` to build the tests and the examples in that tree as well.
 
 ## Demos
