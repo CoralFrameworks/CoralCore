@@ -498,10 +498,10 @@ int main() {
     check(cancellable->sendEmptyMessageDelayed(kCancelledWhat, std::chrono::milliseconds(50)),
         "a delayed message is accepted");
     cancellable->removeMessages(kCancelledWhat);
-    // `hasMessages` is documented as a best-effort hint: the lane the looper thread currently owns
-    // is read without draining it, so one immediate read after a withdrawal can still see the entry.
-    // A bounded wait checks the guarantee the API actually makes; the check below it (the withdrawn
-    // message never runs) is the one that matters for behaviour.
+    // `hasMessages` is a hint rather than a guarantee: it reads the lane the looper thread owns
+    // without draining it, so an entry that was withdrawn an instant ago can still be visible for
+    // that instant. A bounded wait checks the query without making it part of the contract; the
+    // check below it (the withdrawn message never runs) is the one that matters for behaviour.
     check(waitFor([&] { return !cancellable->hasMessages(kCancelledWhat); },
               std::chrono::milliseconds(500)),
         "a withdrawn message is no longer reported");
@@ -1070,10 +1070,9 @@ int main() {
     EventThread thread("coral-work-loop");
     thread.start();
 
-    // A withdrawal only reaches what is still queued: once the deadline has passed and the looper
-    // has taken the message into its own lane, `removeMessages` cannot pull it back (the query and
-    // the removal are documented as best-effort). The delay therefore has to be long enough that the
-    // post-then-remove window cannot straddle it on a loaded machine; 5 ms could.
+    // `removeMessages` withdraws everything still queued when it runs; what it cannot reach is a
+    // message the looper has already taken to deliver. The delay only has to keep the deadline from
+    // passing between the post and the remove, which 5 ms did not on a loaded machine.
     const auto tickDelay = std::chrono::milliseconds(100);
 
     // Post, then remove: the tick posted here is the one the remove withdraws.

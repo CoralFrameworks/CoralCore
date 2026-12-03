@@ -229,19 +229,36 @@ void MessageQueue::removeMessagesFor(const uint64_t handlerId, const int msgWhat
   // it.
   const uint64_t watermark = mPostingOrder.load(std::memory_order_acquire);
 
-  const auto withdraw = [&](const PendingMessage& entry) {
-    if (!entry.isLive() || entry.order > watermark) {
-      return;
+  // The lanes are visited in the direction a message travels -- delayed, then pending, then
+  // blocked -- so a message promoted while this runs is reached in whichever lane holds it when
+  // that lane is visited. A message a barrier is holding back is still queued, so the blocked lane
+  // is part of the sweep; otherwise the message would be reported as pending and then delivered.
+  //
+  // The lanes are lock-free, so one visit can skip a cell that the looper is popping at that
+  // instant, and a barrier release can move a message backwards from the blocked lane after the
+  // pending lane was visited. Sweeping until a pass withdraws nothing is what makes "already
+  // queued" a guarantee instead of a hint: a message that is still queued is in one of the lanes,
+  // so a later pass reaches it. The common case converges in one pass and one extra pass that
+  // finds the cancelled entries; a contended one takes a few.
+  for (int attempt = 0; attempt < 8; ++attempt) {
+    bool withdrew = false;
+    const auto withdraw = [&](const PendingMessage& entry) {
+      if (!entry.isLive() || entry.order > watermark) {
+        return;
+      }
+      if (entry.payload->targetId == handlerId && entry.payload->what == msgWhat) {
+        entry.payload->cancel();
+        withdrew = true;
+      }
+    };
+    mDelayed.tryVisit(withdraw);
+    mPending.tryVisit(withdraw);
+    mBlocked.tryVisit(withdraw);
+    if (!withdrew) {
+      break;
     }
-    if (entry.payload->targetId == handlerId && entry.payload->what == msgWhat) {
-      entry.payload->cancel();
-    }
-  };
-  mPending.tryVisit(withdraw);
-  mDelayed.tryVisit(withdraw);
-  // A message a barrier is holding back is still queued, so it has to be
-  // withdrawable too; otherwise it would be reported as pending and then delivered.
-  mBlocked.tryVisit(withdraw);
+    std::this_thread::yield();
+  }
 
   // A withdrawn delayed message can change how long the looper should sleep, so
   // prod it to re-evaluate.
@@ -261,14 +278,25 @@ void MessageQueue::removeAllMessagesFor(const uint64_t handlerId) {
   // began.
   const uint64_t watermark = mPostingOrder.load(std::memory_order_acquire);
 
-  const auto withdraw = [&](const PendingMessage& entry) {
-    if (entry.isLive() && entry.order <= watermark && entry.payload->targetId == handlerId) {
-      entry.payload->cancel();
+  // Same watermark rule and the same sweep as `removeMessagesFor`: everything queued when the
+  // purge began is withdrawn, work that arrives afterwards survives, and the sweep repeats until
+  // a pass finds nothing left to withdraw.
+  for (int attempt = 0; attempt < 8; ++attempt) {
+    bool withdrew = false;
+    const auto withdraw = [&](const PendingMessage& entry) {
+      if (entry.isLive() && entry.order <= watermark && entry.payload->targetId == handlerId) {
+        entry.payload->cancel();
+        withdrew = true;
+      }
+    };
+    mDelayed.tryVisit(withdraw);
+    mPending.tryVisit(withdraw);
+    mBlocked.tryVisit(withdraw);
+    if (!withdrew) {
+      break;
     }
-  };
-  mPending.tryVisit(withdraw);
-  mDelayed.tryVisit(withdraw);
-  mBlocked.tryVisit(withdraw);
+    std::this_thread::yield();
+  }
   mNotify.signal();
 }
 
@@ -286,20 +314,40 @@ std::optional<TimePoint> MessageQueue::earliestDelayedDeadline() const {
 }
 
 void MessageQueue::releaseDueMessages() {
-  PendingMessage entry{};
-  while (mDelayed.pop(entry)) {
+  const auto now = std::chrono::steady_clock::now();
+  for (;;) {
+    // Look at the head without taking it. Popping it to read the deadline and pushing it back --
+    // what this used to do -- is a rotate, and a rotate is exactly the window in which a
+    // withdrawal misses a queued delayed message: the entry is out of the lane while the
+    // withdrawal visits it and back in it by the time the other lanes are visited. `tryPeek`
+    // reads the slot the consumer owns, so the lane does not have to be disturbed to find out
+    // whether anything is due.
+    PendingMessage headCopy{};
+    if (!mDelayed.tryPeek(headCopy)) {
+      // Empty, or a producer claimed the head cell and has not published it yet: there is
+      // nothing this look can promote.
+      return;
+    }
+    if (headCopy.isLive() && headCopy.targetTime > now) {
+      // The lane is drained in posting order, so once the head is still in the future nothing
+      // behind it can be due either. Leave the lane untouched for the next look.
+      return;
+    }
+
+    PendingMessage entry{};
+    if (!mDelayed.pop(entry)) {
+      return;
+    }
     if (!entry.isLive()) {
       // Withdrawn while it waited: drop it rather than deliver it.
       releaseEntry(entry);
       continue;
     }
-    if (entry.targetTime > std::chrono::steady_clock::now()) {
-      // Not due yet. The lane is drained in posting order, so once one entry is
-      // still in the future nothing behind it can be due either: put it back and
-      // stop, leaving the rest for the next look. The lane grows rather than
-      // drops, so this re-post cannot fail.
+    if (entry.targetTime > now) {
+      // The head was withdrawn or replaced between the peek and the pop, and this entry is not
+      // due; put it back and stop, exactly like the peek above would have.
       mDelayed.push(entry);
-      break;
+      return;
     }
 
     // Due now: hand it to the pending lane so both kinds of message are delivered

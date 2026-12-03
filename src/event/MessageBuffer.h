@@ -156,6 +156,40 @@ public:
   }
 
   /**
+   * Reads the oldest entry without removing it, as a copy.
+   *
+   * @param out receives the entry. Untouched when there is none.
+   * @return `false` when nothing is queued, or when a producer has claimed the
+   *         ring's head cell and not published it yet.
+   *
+   * @discussion
+   * This exists so a caller that only has to *look* at the next entry -- the
+   * delayed lane deciding whether anything is due -- does not have to pop it and
+   * push it back. That rotate is not free: while the entry is out of the buffer a
+   * concurrent `removeMessages()` cannot see it in any lane, which is exactly the
+   * window in which a queued message escaped a withdrawal. A copy rather than a
+   * reference because the caller may hold it while a producer appends.
+   */
+  [[nodiscard]] bool tryPeek(Node& out) const {
+    const Node* ringHead = nullptr;
+    const bool hasRing = mRing.tryPeek(ringHead);
+
+    const std::lock_guard<std::mutex> guard(mSideMutex);
+    const Node* oldest = hasRing ? ringHead : nullptr;
+    if (!mOverflow.empty() && (oldest == nullptr || mOverflow.front().order < oldest->order)) {
+      oldest = &mOverflow.front();
+    }
+    if (!mFront.empty() && (oldest == nullptr || mFront.front().order < oldest->order)) {
+      oldest = &mFront.front();
+    }
+    if (oldest == nullptr) {
+      return false;
+    }
+    out = *oldest;
+    return true;
+  }
+
+  /**
    * Visits the entries that are currently queued, without removing them.
    *
    * The order is oldest first, matching `pop()`. As with the ring underneath,
