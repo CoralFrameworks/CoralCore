@@ -482,12 +482,18 @@ endif ()
 
 target_compile_features(coral-core PRIVATE cxx_strong_enums)
 
-coral_core_install(coral-core EXPORT CoralCoreTargets)
-install(TARGETS observer EXPORT CoralCoreTargets)
-install(EXPORT CoralCoreTargets
-    NAMESPACE Coral::
-    DESTINATION lib/cmake/CoralCore
-)
+coral_core_install(coral-core)
+install(TARGETS observer)
+if (CORAL_INSTALL_CMAKE_PACKAGE)
+  # The CMake package (`find_package(CoralCore)`) is for a framework checkout or an SDK build; an
+  # application installs the libraries and headers only.
+  install(TARGETS coral-core EXPORT CoralCoreTargets)
+  install(TARGETS observer EXPORT CoralCoreTargets)
+  install(EXPORT CoralCoreTargets
+      NAMESPACE Coral::
+      DESTINATION lib/cmake/CoralCore
+  )
+endif ()
 
 # ==================================================================================================
 # Installation
