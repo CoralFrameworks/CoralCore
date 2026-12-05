@@ -230,7 +230,6 @@ set(CORAL_CORE_PUBLIC_HDRS
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/ByteBuffer.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/CallStack.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/compiler.h
-    ${CORAL_CORE_INCLUDE_DIR}/coral/utils/JobSystem.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/Panic.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/Path.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/utils/Systrace.h
@@ -268,7 +267,6 @@ set(CORAL_CORE_SRCS
     ${CORAL_CORE_SRC}/utils/Assert.cpp
     ${CORAL_CORE_SRC}/utils/Base64.cpp
     ${CORAL_CORE_SRC}/utils/CallStack.cpp
-    ${CORAL_CORE_SRC}/utils/JobSystem.cpp
     ${CORAL_CORE_SRC}/utils/Logger.cpp
     ${CORAL_CORE_SRC}/utils/ostream.cpp
     ${CORAL_CORE_SRC}/utils/Panic.cpp
@@ -455,8 +453,8 @@ if (LINUX)
 endif ()
 
 if (NOT WIN32)
-  # `JobSystem` and the event loop use std::thread; the public headers include <thread>, so the
-  # thread library has to reach the consumer too.
+  # The event loop uses std::thread and its public headers include <thread>, so the thread library
+  # has to reach the consumer too.
   set(THREADS_PREFER_PTHREAD_FLAG ON)
   find_package(Threads REQUIRED)
   target_link_libraries(coral-core PUBLIC $<BUILD_INTERFACE:Threads::Threads>)

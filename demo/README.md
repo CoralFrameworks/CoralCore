@@ -1,6 +1,6 @@
 # CoralCore demos
 
-Five small programs that show the intended use of each module. They are also the standalone
+Four small programs that show the intended use of each module. They are also the standalone
 verification: every one of them checks what it observed and returns a non-zero exit code when a check
 fails, so building and running them proves that a checkout compiles, links and executes.
 
@@ -20,7 +20,6 @@ cmake --build build
 ./build/demo/coralcore_demo_utils
 ./build/demo/coralcore_demo_observer
 ./build/demo/coralcore_demo_event_loop
-./build/demo/coralcore_demo_job_system
 ```
 
 The demos are registered with CTest when testing is enabled, which is the default for a standalone
@@ -65,7 +64,6 @@ xcrun simctl spawn booted build-ios-sim/demo/coralcore_demo_hello.app/coralcore_
 | `coralcore_demo_utils` | `utils` | A `Base64` round trip, `Utf` code-point counting and conversion, and `Path` string operations. |
 | `coralcore_demo_observer` | `observer` | `Property` change notification, `Event` delivery, `Observation` lifetime and an `InlineExecutor`. |
 | `coralcore_demo_event_loop` | `event` | An `EventThread` with an `EventHandler`: a posted closure, a `Message`, a delayed closure and a repeating `event::Timer`. |
-| `coralcore_demo_job_system` | `utils` | `JobSystem::parallelFor()` over 200 000 items, plus a `submit()`/`Counter` batch. |
 
 Each demo links only the module it demonstrates, so the include paths and libraries it needs are the
 same ones a consumer of that module needs.
