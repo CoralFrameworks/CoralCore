@@ -7,7 +7,7 @@ observation layer. Minilog and libgtest are carried as nested submodules (`libs/
 | Target | Contents |
 | --- | --- |
 | `utils` | `Base64`, `Utf`, `Path` and the small value helpers |
-| `core` | synchronization primitives, thread utilities, `Stopwatch`, `SystemClock` |
+| `core` | synchronization primitives, thread utilities, `Stopwatch`, `SystemClock`, and `FrameSurface` (the platform frame-handle contract CoralMedia and CoralUI share) |
 | `event` | `EventThread`, `EventLooper`, `EventHandler`, `Message`, `event::Timer` |
 | `observer` | header-only `Property`, `Event`, `Observation` |
 

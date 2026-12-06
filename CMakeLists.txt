@@ -244,6 +244,7 @@ set(CORAL_CORE_PUBLIC_HDRS
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/task/TaskBase.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/task/ThreadSafety.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/task/ThreadUtils.h
+    ${CORAL_CORE_INCLUDE_DIR}/coral/core/FrameSurface.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/time/SystemClock.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/time/Stopwatch.h
     ${CORAL_CORE_INCLUDE_DIR}/coral/core/event/Definitions.h
