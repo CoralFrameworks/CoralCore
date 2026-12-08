@@ -17,6 +17,7 @@
 #include <coral/core/task/CountDownLatch.h>
 
 #include <algorithm>
+#include <chrono>
 #include <limits>
 
 namespace coral {
@@ -55,6 +56,32 @@ void CountDownLatch::await() noexcept {
     // Sleep on the counter itself: the kernel only sleeps while it still holds
     // `remaining`, so a latch that lands before the sleep is not missed.
     (void) AtomicWait::wait(m_remaining_count, remaining, AtomicWait::kWaitForever);
+  }
+}
+
+bool CountDownLatch::awaitFor(const int64_t timeoutMs) noexcept {
+  if (timeoutMs < 0) {
+    await();
+    return true;
+  }
+  const int64_t deadlineNanos = timeoutMs * 1000000LL;
+  const int64_t startNanos = [] {
+    return static_cast<int64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count());
+  }();
+  for (;;) {
+    const uint32_t remaining = m_remaining_count.load(std::memory_order_acquire);
+    if (remaining == 0) {
+      return true;
+    }
+    const int64_t nowNanos = static_cast<int64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count());
+    const int64_t leftNanos = deadlineNanos - (nowNanos - startNanos);
+    if (leftNanos <= 0) {
+      // Re-check once more: a latch that landed between the check and the timeout still counts.
+      return m_remaining_count.load(std::memory_order_acquire) == 0;
+    }
+    (void) AtomicWait::wait(m_remaining_count, remaining, leftNanos);
   }
 }
 

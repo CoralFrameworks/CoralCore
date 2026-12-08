@@ -53,6 +53,16 @@ public:
   void await() noexcept;
 
   /**
+   * Blocks until the latch is signalled \p count times, or `timeoutMs` elapses.
+   *
+   * <p>This is what lets a caller that must not block forever (a player's `release`, a UI thread on
+   * shutdown) bound its wait and take a different path when a worker thread is wedged.
+   *
+   * @return true when the latch reached zero, false when the timeout expired first.
+   */
+  [[nodiscard]] bool awaitFor(int64_t timeoutMs) noexcept;
+
+  /**
    * Releases threads blocked in await() when called \p count times. Calling latch() more than
    * \p count times has no effect.
    * @see reset()
