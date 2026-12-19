@@ -168,6 +168,7 @@ private:
   std::atomic<uint64_t> mRecycled{ 0 };
 
   friend class Message;
+  friend class MessageQueue;
 };
 
 /**

@@ -51,8 +51,11 @@ namespace coral {
  *    buffered instead of dropped;
  *  - `removeMessages()` and `removeAllMessages()` cancel a message in place by
  *    setting an atomic flag, and the looper skips cancelled messages when it
- *    drains a lane. There is no removal from the middle of a queue, so there is
- *    nothing to lock;
+ *    drains a lane. There is no removal from the middle of a queue;
+ *  - a cancellation sweep reads a queued message's handler id and `what`. It takes
+ *    the message pool's lock for that visit so the looper cannot recycle and clear
+ *    the message while the sweep uses its raw pointer (the posting envelope itself
+ *    remains lock-free);
  *  - blocking is done by sleeping on an {@link EventCounter} sequence through the
  *    kernel's wait primitive, not on a condition variable.
  *

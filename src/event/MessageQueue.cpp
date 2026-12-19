@@ -150,6 +150,14 @@ bool MessageQueue::hasMessages(const std::shared_ptr<EventHandler>& handler, con
 }
 
 bool MessageQueue::hasMessagesFor(const uint64_t handlerId, const int msgWhat) const {
+  // A queued PendingMessage only keeps a raw Message pointer. A removeMessages() / hasMessages()
+  // sweep can therefore observe an entry that the looper has just popped while the last owning
+  // MessagePtr recycles it and Message::clear() resets targetId/what. The pool lock is the one
+  // already held around clear()/obtain(), so holding it for the visit keeps the fields stable.
+  std::unique_lock<std::mutex> poolLock;
+  if (const auto& pool = MessagePool::global(); pool != nullptr) {
+    poolLock = std::unique_lock<std::mutex>(pool->mMutex);
+  }
   // The lanes are read in place, without draining and reposting them, so a
   // concurrent post cannot be reordered by this query. Only the payload pointer
   // and an atomic flag are read, so no producer lock is needed to inspect a live
@@ -217,6 +225,12 @@ void MessageQueue::removeMessages(const std::shared_ptr<EventHandler>& handler, 
 }
 
 void MessageQueue::removeMessagesFor(const uint64_t handlerId, const int msgWhat) {
+  // See hasMessagesFor(): the visit reads Message fields that the looper's recycle clears under
+  // the pool lock. Serialize the two without taking the posting path's hot path lock.
+  std::unique_lock<std::mutex> poolLock;
+  if (const auto& pool = MessagePool::global(); pool != nullptr) {
+    poolLock = std::unique_lock<std::mutex>(pool->mMutex);
+  }
   // Only what was already queued when this call started is withdrawn. A message
   // posted while this runs — from another thread, or from the looper thread itself
   // — survives, which is what makes `removeMessages()` followed by a fresh post of
@@ -273,6 +287,11 @@ void MessageQueue::removeAllMessages(const std::shared_ptr<EventHandler>& handle
 }
 
 void MessageQueue::removeAllMessagesFor(const uint64_t handlerId) {
+  // See hasMessagesFor().
+  std::unique_lock<std::mutex> poolLock;
+  if (const auto& pool = MessagePool::global(); pool != nullptr) {
+    poolLock = std::unique_lock<std::mutex>(pool->mMutex);
+  }
   // Same watermark rule as `removeMessagesFor`, for the same reason: purging
   // everything for a handler must not reach work that arrived after the purge
   // began.
@@ -301,6 +320,12 @@ void MessageQueue::removeAllMessagesFor(const uint64_t handlerId) {
 }
 
 std::optional<TimePoint> MessageQueue::earliestDelayedDeadline() const {
+  // The visitor reads a queued message's cancelled flag; the pool lock keeps the message from
+  // being recycled and cleared underneath it (see hasMessagesFor()).
+  std::unique_lock<std::mutex> poolLock;
+  if (const auto& pool = MessagePool::global(); pool != nullptr) {
+    poolLock = std::unique_lock<std::mutex>(pool->mMutex);
+  }
   std::optional<TimePoint> earliest;
   mDelayed.tryVisit([&](const PendingMessage& entry) {
     if (!entry.isLive()) {
