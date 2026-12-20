@@ -34,8 +34,13 @@ namespace {
  * also returns the message to the pool it came from, when it came from one.
  */
 void releaseEntry(MessageQueue::PendingMessage& entry) {
-  delete entry.payload;
-  entry.payload = nullptr;
+  if (entry.payload != nullptr) {
+    // Return a pooled message through its recycler: recycle() takes the pool mutex that
+    // removeMessagesFor() holds while it reads a queued Message (isCancelled). A plain
+    // delete bypassed that serialization and could free the Message under the sweep.
+    MessageRecycler{ MessagePool::global() }(entry.payload);
+    entry.payload = nullptr;
+  }
 }
 
 } // namespace anonymous
